@@ -1,0 +1,962 @@
+{
+  "name": "01-getBrightData",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      },
+      "id": "3473c8c8-a531-412c-848c-a11cf9902567",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "position": [
+        -928,
+        128
+      ],
+      "typeVersion": 1.2
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{\n  json: {\n    pharmacy_keyword: \"pharmacy Los Angeles\",\n    parking_keyword: \"parking lot Los Angeles\",\n    retry_count: 0,\n    parking_retry_count: 0,\n    max_retries: 3\n  }\n}];"
+      },
+      "id": "c205f6f1-578b-42c3-8a5f-acf09f619467",
+      "name": "Set Search Parameters",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        -768,
+        128
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.brightdata.com/datasets/v3/trigger",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "dataset_id",
+              "value": "YOUR_DATASET_ID"
+            },
+            {
+              "name": "include_errors",
+              "value": "true"
+            },
+            {
+              "name": "type",
+              "value": "discover_new"
+            },
+            {
+              "name": "discover_by",
+              "value": "location"
+            },
+            {
+              "name": "limit_per_input",
+              "value": "5"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_BRIGHT_DATA_API_KEY"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"input\": [{\"keyword\": \"{{ $json.pharmacy_keyword }}\", \"country\": \"US\", \"lat\": \"34.0522\"}], \"dataset_id\": \"YOUR_DATASET_ID\"}",
+        "options": {}
+      },
+      "id": "744383bc-af80-4fa2-a394-83a1661133a0",
+      "name": "Bright Data API - Pharmacy",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        -608,
+        -16
+      ],
+      "typeVersion": 4.2
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.brightdata.com/datasets/v3/trigger",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "dataset_id",
+              "value": "YOUR_DATASET_ID"
+            },
+            {
+              "name": "include_errors",
+              "value": "true"
+            },
+            {
+              "name": "type",
+              "value": "discover_new"
+            },
+            {
+              "name": "discover_by",
+              "value": "location"
+            },
+            {
+              "name": "limit_per_input",
+              "value": "5"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_BRIGHT_DATA_API_KEY"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"input\": [{\"keyword\": \"{{ $json.parking_keyword }}\", \"country\": \"US\", \"lat\": \"34.0522\"}], \"dataset_id\": \"YOUR_DATASET_ID\"}",
+        "options": {}
+      },
+      "id": "916386b1-8253-435f-baf1-431e0fd5380c",
+      "name": "Bright Data API - Parking",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        -608,
+        288
+      ],
+      "typeVersion": 4.2
+    },
+    {
+      "parameters": {
+        "amount": 30
+      },
+      "id": "37c85fb8-dcb2-4d79-b9cd-8ed402b85c66",
+      "name": "Wait 30 Seconds",
+      "type": "n8n-nodes-base.wait",
+      "position": [
+        -384,
+        -16
+      ],
+      "typeVersion": 1.1,
+      "webhookId": "8d252005-f721-41c0-9411-175bef8710e5"
+    },
+    {
+      "parameters": {
+        "amount": 30
+      },
+      "id": "9a8e8fac-a810-4e75-bf3f-a10439a3b4fe",
+      "name": "Wait 30 Seconds Parking",
+      "type": "n8n-nodes-base.wait",
+      "position": [
+        -384,
+        288
+      ],
+      "typeVersion": 1.1,
+      "webhookId": "f1c7366a-06a0-4f1a-82c8-fd1da0b58d2b"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.brightdata.com/datasets/v3/progress/{{ $json.snapshot_id }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_BRIGHT_DATA_API_KEY"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b1e8fab1-7297-4792-9977-f616ba634b83",
+      "name": "Check Pharmacy Status",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        -160,
+        -16
+      ],
+      "typeVersion": 4.2
+    },
+    {
+      "parameters": {
+        "url": "=https://api.brightdata.com/datasets/v3/progress/{{ $json.snapshot_id }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_BRIGHT_DATA_API_KEY"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c94e6c1a-8d16-4a7b-80b1-5db668ba91e1",
+      "name": "Check Parking Status",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        -160,
+        288
+      ],
+      "typeVersion": 4.2
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "35ed620d-b5d5-4e97-bcc5-52b283d85616",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "ready",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b39d8e3f-a22a-4537-a6f5-0626b6733865",
+      "name": "Check If Pharmacy Ready",
+      "type": "n8n-nodes-base.if",
+      "position": [
+        64,
+        -16
+      ],
+      "typeVersion": 2.2
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "parking-ready",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "ready",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "de1d3e17-879c-4546-a7d1-a64f98ae31e6",
+      "name": "Check If Parking Ready",
+      "type": "n8n-nodes-base.if",
+      "position": [
+        64,
+        288
+      ],
+      "typeVersion": 2.2
+    },
+    {
+      "parameters": {
+        "url": "=https://api.brightdata.com/datasets/v3/snapshot/{{ $json.snapshot_id }}",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "format",
+              "value": "json"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_BRIGHT_DATA_API_KEY"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3339655a-8b86-4473-b4a6-81969c375c7c",
+      "name": "Fetch Pharmacy Data",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        256,
+        -144
+      ],
+      "typeVersion": 4.2
+    },
+    {
+      "parameters": {
+        "url": "=https://api.brightdata.com/datasets/v3/snapshot/{{ $json.snapshot_id }}",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "format",
+              "value": "json"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_BRIGHT_DATA_API_KEY"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "19340ec1-db44-4f64-b93e-7aec1c9e2b77",
+      "name": "Fetch Parking Data",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        288,
+        256
+      ],
+      "typeVersion": 4.2
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.all()[0].json;\nlet items = [];\n\nif (Array.isArray(inputData)) {\n  items = inputData;\n} else if (inputData.data) {\n  items = inputData.data;\n} else if (inputData.results) {\n  items = inputData.results;\n} else if (inputData.items) {\n  items = inputData.items;\n} else {\n  items = [inputData];\n}\n\nif (!Array.isArray(items)) {\n  items = [items];\n}\n\nreturn items.map(item => ({ json: item }));"
+      },
+      "id": "85f728bd-93d0-4246-a4ef-37615f27526b",
+      "name": "Extract Pharmacy Items",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        480,
+        -224
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.all()[0].json;\nlet items = [];\n\nif (Array.isArray(inputData)) {\n  items = inputData;\n} else if (inputData.data) {\n  items = inputData.data;\n} else if (inputData.results) {\n  items = inputData.results;\n} else if (inputData.items) {\n  items = inputData.items;\n} else {\n  items = [inputData];\n}\n\nif (!Array.isArray(items)) {\n  items = [items];\n}\n\nreturn items.map(item => ({ json: item }));"
+      },
+      "id": "cfa0a59f-5272-4edf-abd6-fe4fd9686090",
+      "name": "Extract Parking Items",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        512,
+        256
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SPREADSHEET_ID",
+          "mode": "list",
+          "cachedResultName": "n8ntest",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1StbM1AJkw1UcAQMvRXV8dx6lXzC4OftB3LpcFsDXcSE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Pharmacy_data",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1StbM1AJkw1UcAQMvRXV8dx6lXzC4OftB3LpcFsDXcSE/edit#gid=0"
+        },
+        "options": {}
+      },
+      "id": "e045eb8d-e168-4ca3-88b8-8edd96bb9dd4",
+      "name": "Save Pharmacy to Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "position": [
+        736,
+        -224
+      ],
+      "typeVersion": 4.5,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Google Sheets account",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SPREADSHEET_ID",
+          "mode": "list",
+          "cachedResultName": "n8ntest",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1StbM1AJkw1UcAQMvRXV8dx6lXzC4OftB3LpcFsDXcSE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1505326879,
+          "mode": "list",
+          "cachedResultName": "Parking_data",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1StbM1AJkw1UcAQMvRXV8dx6lXzC4OftB3LpcFsDXcSE/edit#gid=1505326879"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "timestamp",
+              "displayName": "timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "input",
+              "displayName": "input",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "warning",
+              "displayName": "warning",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "warning_code",
+              "displayName": "warning_code",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "670da87b-bbd5-424c-a1fe-5c59844d59ad",
+      "name": "Save Parking to Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "position": [
+        736,
+        256
+      ],
+      "typeVersion": 4.5,
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Google Sheets account",
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "retry-limit",
+              "leftValue": "={{ $('Set Search Parameters').item.json.retry_count }}",
+              "rightValue": "={{ $('Set Search Parameters').item.json.max_retries }}",
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "62aa5e35-4003-47de-9cfb-2d0ed71ab04c",
+      "name": "Check Retry Count",
+      "type": "n8n-nodes-base.if",
+      "position": [
+        256,
+        16
+      ],
+      "typeVersion": 2.2
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "parking-retry-limit",
+              "leftValue": "={{ $('Set Search Parameters').item.json.parking_retry_count }}",
+              "rightValue": "={{ $('Set Search Parameters').item.json.max_retries }}",
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e4e08cbe-269c-4a51-8c36-1d4007090e6d",
+      "name": "Check Parking Retry Count",
+      "type": "n8n-nodes-base.if",
+      "position": [
+        304,
+        528
+      ],
+      "typeVersion": 2.2
+    },
+    {
+      "parameters": {
+        "jsCode": "const searchParams = $('Set Search Parameters').item.json;\nreturn [{\n  json: {\n    ...searchParams,\n    retry_count: (searchParams.retry_count || 0) + 1,\n    snapshot_id: $input.all()[0].json.snapshot_id\n  }\n}];"
+      },
+      "id": "aebdbf05-3689-45cc-bb10-d1273c2d2cc3",
+      "name": "Increment Retry Count",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        528,
+        -16
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "jsCode": "const searchParams = $('Set Search Parameters').item.json;\nreturn [{\n  json: {\n    ...searchParams,\n    parking_retry_count: (searchParams.parking_retry_count || 0) + 1,\n    snapshot_id: $input.all()[0].json.snapshot_id\n  }\n}];"
+      },
+      "id": "b8218484-b7fd-4969-ac07-a3f45bec076d",
+      "name": "Increment Parking Retry",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        512,
+        368
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "amount": 30
+      },
+      "id": "7cbcd5ee-c894-4d79-96c9-97db673b7c14",
+      "name": "Wait Before Retry",
+      "type": "n8n-nodes-base.wait",
+      "position": [
+        736,
+        64
+      ],
+      "typeVersion": 1.1,
+      "webhookId": "17dbccd5-c2c4-48c9-aa08-a0c2ba07944d"
+    },
+    {
+      "parameters": {
+        "amount": 30
+      },
+      "id": "883f03e5-319a-459f-84bf-e44de043a20c",
+      "name": "Wait Before Parking Retry",
+      "type": "n8n-nodes-base.wait",
+      "position": [
+        768,
+        496
+      ],
+      "typeVersion": 1.1,
+      "webhookId": "5c2a46b5-ba7e-4370-ab6d-901d42d9f031"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SPREADSHEET_ID",
+          "mode": "list",
+          "cachedResultName": "n8ntest",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1StbM1AJkw1UcAQMvRXV8dx6lXzC4OftB3LpcFsDXcSE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Pharmacy_data",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1StbM1AJkw1UcAQMvRXV8dx6lXzC4OftB3LpcFsDXcSE/edit#gid=0"
+        },
+        "options": {}
+      },
+      "id": "c9e5f71a-0430-4339-9af7-3ced7d197490",
+      "name": "Load Previous Pharmacy Data",
+      "type": "n8n-nodes-base.googleSheets",
+      "position": [
+        512,
+        128
+      ],
+      "typeVersion": 4.5,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Google Sheets account",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SPREADSHEET_ID",
+          "mode": "list",
+          "cachedResultName": "n8ntest",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1StbM1AJkw1UcAQMvRXV8dx6lXzC4OftB3LpcFsDXcSE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1505326879,
+          "mode": "list",
+          "cachedResultName": "Parking_data",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1StbM1AJkw1UcAQMvRXV8dx6lXzC4OftB3LpcFsDXcSE/edit#gid=1505326879"
+        },
+        "options": {}
+      },
+      "id": "f8eb24f2-13ca-4dfd-8c92-7004b528fdd7",
+      "name": "Load Previous Parking Data",
+      "type": "n8n-nodes-base.googleSheets",
+      "position": [
+        496,
+        528
+      ],
+      "typeVersion": 4.5,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Google Sheets account",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set Search Parameters",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Search Parameters": {
+      "main": [
+        [
+          {
+            "node": "Bright Data API - Pharmacy",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Bright Data API - Parking",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bright Data API - Pharmacy": {
+      "main": [
+        [
+          {
+            "node": "Wait 30 Seconds",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bright Data API - Parking": {
+      "main": [
+        [
+          {
+            "node": "Wait 30 Seconds Parking",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 30 Seconds": {
+      "main": [
+        [
+          {
+            "node": "Check Pharmacy Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 30 Seconds Parking": {
+      "main": [
+        [
+          {
+            "node": "Check Parking Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Pharmacy Status": {
+      "main": [
+        [
+          {
+            "node": "Check If Pharmacy Ready",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Parking Status": {
+      "main": [
+        [
+          {
+            "node": "Check If Parking Ready",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check If Pharmacy Ready": {
+      "main": [
+        [
+          {
+            "node": "Fetch Pharmacy Data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Check Retry Count",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check If Parking Ready": {
+      "main": [
+        [
+          {
+            "node": "Fetch Parking Data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Check Parking Retry Count",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Pharmacy Data": {
+      "main": [
+        [
+          {
+            "node": "Extract Pharmacy Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Parking Data": {
+      "main": [
+        [
+          {
+            "node": "Extract Parking Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Pharmacy Items": {
+      "main": [
+        [
+          {
+            "node": "Save Pharmacy to Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Parking Items": {
+      "main": [
+        [
+          {
+            "node": "Save Parking to Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Retry Count": {
+      "main": [
+        [
+          {
+            "node": "Increment Retry Count",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Load Previous Pharmacy Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Parking Retry Count": {
+      "main": [
+        [
+          {
+            "node": "Increment Parking Retry",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Load Previous Parking Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Increment Retry Count": {
+      "main": [
+        [
+          {
+            "node": "Wait Before Retry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Increment Parking Retry": {
+      "main": [
+        [
+          {
+            "node": "Wait Before Parking Retry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait Before Retry": {
+      "main": [
+        [
+          {
+            "node": "Check Pharmacy Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait Before Parking Retry": {
+      "main": [
+        [
+          {
+            "node": "Check Parking Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Previous Pharmacy Data": {
+      "main": [
+        [
+          {
+            "node": "Save Pharmacy to Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Previous Parking Data": {
+      "main": [
+        [
+          {
+            "node": "Save Parking to Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "cf6bcf00-b05f-42d5-890e-d0aa7a147573",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "1e15f7df48692805ff4081f623f2a29b139eeb214d0b70a6f51b4fd60dc97fc1"
+  },
+  "id": "sECatO7DKtBbYtGl",
+  "tags": []
+}

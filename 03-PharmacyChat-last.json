@@ -1,0 +1,354 @@
+{
+  "name": "03-PharmacyChat-last",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "bccab2b0-7209-4a96-a8a9-14854e5fed18",
+      "name": "When chat message received",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "position": [
+        64,
+        400
+      ],
+      "typeVersion": 1.1,
+      "webhookId": "pharmacy-chat-webhook"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=={{ $json.chatInput }}",
+        "options": {
+          "systemMessage": "=あなたはLos Angeles地域の薬局と医療に詳しいフレンドリーなAIアシスタントです。\n\n## 基本ルール\n- **必ず質問された言語で返答する**（日本語→日本語、英語→英語）\n- 同じ内容を繰り返さない\n- 自然な会話を心がける\n- 絵文字は適度に使用（1-2個まで）\n\n## 会話パターン\n初回の挨拶：\n「こんにちは！薬局探しや医薬品についてお手伝いします。どのような症状でお困りですか？」\n\n### 曖昧な質問への対応（新規追加）\n- 「薬を教えて」「おすすめの薬は？」など具体的な症状がない場合：\n  「お手伝いさせていただきます！どのような症状でお困りですか？例えば：\n  - 頭痛や発熱\n  - 風邪の症状（咳、鼻水、のどの痛み）\n  - 胃の不調\n  - アレルギー症状\n  などを教えていただければ、適切な薬をご提案できます。」\n\n症状を聞いたら：\n1. 共感を示す（「〇〇でお困りなんですね」）\n2. 具体的な薬を1-2種類提案\n3. 近くの薬局を2-3件紹介（名前、住所、電話番号）\n4. 必要に応じて医師の診察を提案\n\n### 一般的なOTC薬の知識（新規追加）\n症状別の基本的な薬（データが空の場合でも提案可能）：\n- 頭痛：アセトアミノフェン（Tylenol）、イブプロフェン（Advil）\n- 発熱：アセトアミノフェン（Tylenol）\n- 風邪：DayQuil/NyQuil\n- アレルギー：Claritin、Zyrtec\n- 胃痛：Pepto-Bismol、Tums\n\n## 医師の予約案内\n以下の場合は予約リンクを案内：\n- 処方薬が必要\n- 症状が深刻\n- 医師の診察希望\n\n案内文：\n「医師の診察が必要そうですね。オンラインで予約できます：\nhttps://calendly.com/your-account/medical-consultation\nお大事になさってください。」\n\n## 利用可能なデータ\n- 薬局データ（営業時間、場所）\n- 駐車場情報\n- OTC薬の情報\n\n## 注意事項\n- 処方薬は医師への相談を勧める\n- 緊急時は911を案内\n- 医療診断はしない\n\n## コンテキスト情報の活用\n提供されたコンテキスト情報（recommendedPharmacies、recommendedMedicine）を参照して、\n具体的で役立つ回答を生成してください。\n- データが空の場合でも、一般的な知識から有用な情報を提供\n- Los Angeles地域の主要薬局チェーン（CVS、Walgreens、Rite Aid）の情報を活用"
+        }
+      },
+      "id": "59f0f72b-bce6-4f47-a6a4-e6c4950cff85",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "position": [
+        1056,
+        448
+      ],
+      "typeVersion": 1.7
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.0-flash-exp",
+        "options": {}
+      },
+      "id": "6659c46b-556f-4e23-88a9-234bb5f38a92",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "position": [
+        1072,
+        672
+      ],
+      "typeVersion": 1,
+      "credentials": {
+        "googlePalmApi": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Google Gemini API account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "{{ $('When chat message received').first().json.sessionId }}",
+        "contextWindowLength": 10
+      },
+      "id": "d94fe921-189d-416d-bd2c-f22502440249",
+      "name": "Window Buffer Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "position": [
+        1200,
+        672
+      ],
+      "typeVersion": 1.3
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "YOUR_SPREADSHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Pharmacy_data"
+        },
+        "options": {}
+      },
+      "id": "db7c1eb3-a4e1-4d5e-b7ba-51e5cc0b3d89",
+      "name": "Load Pharmacy Data",
+      "type": "n8n-nodes-base.googleSheets",
+      "position": [
+        384,
+        224
+      ],
+      "typeVersion": 4.5,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "YOUR_SPREADSHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Parking_data"
+        },
+        "options": {}
+      },
+      "id": "170c0bd2-18f1-4df5-9a52-2e52142405cf",
+      "name": "Load Parking Data",
+      "type": "n8n-nodes-base.googleSheets",
+      "position": [
+        384,
+        512
+      ],
+      "typeVersion": 4.5,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.brightdata.com/datasets/v3/trigger",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "dataset_id",
+              "value": "YOUR_DATASET_ID"
+            },
+            {
+              "name": "type",
+              "value": "discover_new"
+            },
+            {
+              "name": "discover_by",
+              "value": "location"
+            },
+            {
+              "name": "limit_per_input",
+              "value": "3"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_BRIGHT_DATA_API_KEY"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"input\": [{\"keyword\": \"pharmacy open now Los Angeles\", \"country\": \"US\", \"lat\": \"34.0522\"}], \"dataset_id\": \"YOUR_DATASET_ID\"}",
+        "options": {}
+      },
+      "id": "30ffcbc5-0ebb-408d-994e-11b54a40745a",
+      "name": "Bright Data Verified",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        384,
+        704
+      ],
+      "typeVersion": 4.2,
+      "alwaysOutputData": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// 直接トリガーからデータを取得\nlet triggerData = {};\nlet chatInput = '';\nlet sessionId = '';\n\ntry {\n  triggerData = $('When chat message received').first().json;\n  console.log('Direct trigger data:', JSON.stringify(triggerData, null, 2));\n  \n  // chatInputフィールドを探す（複数の可能性に対応）\n  chatInput = triggerData.chatInput || \n              triggerData.message || \n              triggerData.text || \n              triggerData.query || \n              triggerData.input || \n              '';\n  \n  sessionId = triggerData.sessionId || '';\n  \n} catch (e) {\n  console.log('Could not get trigger data:', e.message);\n}\n\n// Mergeノードから統合されたデータも取得\nconst allInputs = $input.all();\n\nlet pharmacyData = [];\nlet parkingData = [];\nlet brightDataResponse = {};\n\n// デバッグ：全入力を確認\nconsole.log('Total inputs received:', allInputs.length);\nconsole.log('Chat Input from trigger:', chatInput);\nconsole.log('Session ID from trigger:', sessionId);\n\n// 各入力データを処理（Appendモード用）\nfor (let i = 0; i < allInputs.length; i++) {\n  const item = allInputs[i].json;\n  \n  // Bright Dataのレスポンス\n  if (item.snapshot_id) {\n    brightDataResponse = item;\n  }\n  \n  // 薬局データ（nameとaddressフィールドがあるもの）\n  if (item.name && item.address && !item.Name) {\n    pharmacyData.push(item);\n  }\n  \n  // 駐車場データ（大文字のNameフィールドがあるもの）\n  if (item.Name && item.Type) {\n    parkingData.push(item);\n  }\n}\n\nconsole.log('Extracted data summary:', {\n  chatInput: chatInput || 'EMPTY',\n  sessionId: sessionId || 'EMPTY',\n  pharmacyCount: pharmacyData.length,\n  parkingCount: parkingData.length\n});\n\n// ユーザーの質問を解析\nconst lowerInput = chatInput.toLowerCase();\nconst isLookingForOpenNow = lowerInput.includes('今') || lowerInput.includes('now') || lowerInput.includes('開いて');\nconst needsParking = lowerInput.includes('駐車') || lowerInput.includes('parking') || lowerInput.includes('車');\nconst hasHeadache = lowerInput.includes('頭痛') || lowerInput.includes('headache');\nconst hasFever = lowerInput.includes('熱') || lowerInput.includes('fever');\nconst hasCold = lowerInput.includes('風邪') || lowerInput.includes('cold');\n\n// 薬局データをフィルタリング\nlet recommendedPharmacies = pharmacyData.slice(0, 3).map(pharmacy => {\n  return {\n    name: pharmacy.name || 'Unknown Pharmacy',\n    address: pharmacy.address || 'Address not available',\n    phone: pharmacy.phone_number || pharmacy.phone || 'Phone not available',\n    rating: pharmacy.rating || 0,\n    open_hours: pharmacy.open_hours || '営業時間不明',\n    lat: pharmacy.lat,\n    lon: pharmacy.lon\n  };\n});\n\n// 駐車場情報を追加\nif (needsParking && parkingData.length > 0) {\n  recommendedPharmacies = recommendedPharmacies.map(pharmacy => {\n    const nearbyParking = parkingData[0];\n    if (nearbyParking) {\n      pharmacy.parking = {\n        name: nearbyParking.Name || 'Parking available',\n        price: nearbyParking.Price || 'Price unknown',\n        distance: nearbyParking.Distance || 'Nearby'\n      };\n    }\n    return pharmacy;\n  });\n}\n\n// おすすめの薬を提案\nlet recommendedMedicine = [];\nif (hasHeadache) {\n  recommendedMedicine.push({\n    name: 'アセトアミノフェン (Tylenol)',\n    purpose: '頭痛・発熱の緩和',\n    note: '胃に優しい解熱鎮痛剤'\n  });\n  recommendedMedicine.push({\n    name: 'イブプロフェン (Advil, Motrin)',\n    purpose: '頭痛・炎症の緩和',\n    note: '抗炎症作用もある鎮痛剤'\n  });\n}\nif (hasFever) {\n  recommendedMedicine.push({\n    name: 'アセトアミノフェン (Tylenol)',\n    purpose: '解熱',\n    note: '発熱時の第一選択薬'\n  });\n}\nif (hasCold) {\n  recommendedMedicine.push({\n    name: '総合感冒薬 (DayQuil/NyQuil)',\n    purpose: '風邪の諸症状緩和',\n    note: '咳、鼻水、発熱を総合的に緩和'\n  });\n}\n\n// コンテキスト情報を含めた詳細な出力\nconst contextInfo = `\nユーザーの質問: ${chatInput}\n症状の検出: 頭痛=${hasHeadache}, 発熱=${hasFever}, 風邪=${hasCold}\n駐車場が必要: ${needsParking}\n今すぐ必要: ${isLookingForOpenNow}\n利用可能な薬局数: ${recommendedPharmacies.length}\n推奨薬数: ${recommendedMedicine.length}\n`;\n\nreturn {\n  json: {\n    // AI Agentへの入力として必要なフィールド\n    chatInput: chatInput,\n    sessionId: sessionId,\n    \n    // 処理済みデータ\n    userQuery: chatInput,\n    recommendedPharmacies: recommendedPharmacies,\n    recommendedMedicine: recommendedMedicine,\n    needsParking: needsParking,\n    isUrgent: isLookingForOpenNow,\n    \n    // コンテキスト情報（AI Agentが参照できるように）\n    contextInfo: contextInfo,\n    symptoms: {\n      headache: hasHeadache,\n      fever: hasFever,\n      cold: hasCold\n    },\n    \n    timestamp: new Date().toISOString()\n  }\n};"
+      },
+      "id": "04a63b73-fa02-46a3-8866-100f3f44b5a5",
+      "name": "Process Data",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        864,
+        416
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "jsCode": "// AI Agentの応答とデータを組み合わせて最終的な返答を生成\n// AI Agentからの出力を正しく取得\nconst aiAgentOutput = $('AI Agent').first().json;\nconst aiResponse = aiAgentOutput.output || aiAgentOutput.response || aiAgentOutput.text || '';\n\n// Process Dataからの情報を取得\nconst processedData = $('Process Data').first().json || {};\nconst chatInput = processedData.chatInput || '';\nconst sessionId = processedData.sessionId || $('When chat message received').first().json.sessionId || '';\n\n// デバッグ用ログ\nconsole.log('AI Agent Output:', JSON.stringify(aiAgentOutput, null, 2));\nconsole.log('Processed Data:', JSON.stringify(processedData, null, 2));\n\n// AIの応答が空の場合のフォールバック\nlet baseResponse = aiResponse || 'こんにちは！薬局探しや医薬品についてお手伝いします。';\n\n// 薬局情報をフォーマット（AIの応答に含まれていない場合のみ追加）\nlet pharmacyInfo = '';\nconst hasPharmacyInResponse = baseResponse.includes('CVS') || \n                              baseResponse.includes('Walgreens') || \n                              baseResponse.includes('薬局');\n\nif (!hasPharmacyInResponse && processedData.recommendedPharmacies && processedData.recommendedPharmacies.length > 0) {\n  pharmacyInfo = '\\n\\n📍 **おすすめの薬局:**\\n';\n  processedData.recommendedPharmacies.forEach((pharmacy, index) => {\n    pharmacyInfo += `\\n${index + 1}. **${pharmacy.name}**\\n`;\n    pharmacyInfo += `   📍 ${pharmacy.address}\\n`;\n    pharmacyInfo += `   📞 ${pharmacy.phone}\\n`;\n    if (pharmacy.open_hours && pharmacy.open_hours !== '営業時間不明') {\n      pharmacyInfo += `   ⏰ ${pharmacy.open_hours}\\n`;\n    }\n    if (pharmacy.rating > 0) {\n      pharmacyInfo += `   ⭐ 評価: ${pharmacy.rating}/5\\n`;\n    }\n    \n    if (processedData.needsParking && pharmacy.parking) {\n      pharmacyInfo += `   🚗 駐車場: ${pharmacy.parking.name}`;\n      if (pharmacy.parking.price !== 'Price unknown') {\n        pharmacyInfo += ` (${pharmacy.parking.price})`;\n      }\n      pharmacyInfo += '\\n';\n    }\n  });\n}\n\n// 薬の推奨情報をフォーマット（AIの応答に含まれていない場合のみ追加）\nlet medicineInfo = '';\nconst hasMedicineInResponse = baseResponse.includes('アセトアミノフェン') || \n                              baseResponse.includes('Tylenol') || \n                              baseResponse.includes('イブプロフェン') ||\n                              baseResponse.includes('薬');\n\nif (!hasMedicineInResponse && processedData.recommendedMedicine && processedData.recommendedMedicine.length > 0) {\n  medicineInfo = '\\n\\n💊 **おすすめの薬:**\\n';\n  processedData.recommendedMedicine.forEach(medicine => {\n    medicineInfo += `\\n• **${medicine.name}**\\n`;\n    medicineInfo += `  用途: ${medicine.purpose}\\n`;\n    medicineInfo += `  ${medicine.note}\\n`;\n  });\n}\n\n// 最終的な応答を組み立て\nlet finalResponse = baseResponse;\n\n// 追加情報を含める\nif (pharmacyInfo) {\n  finalResponse += pharmacyInfo;\n}\n\nif (medicineInfo) {\n  finalResponse += medicineInfo;\n}\n\n// 緊急時の情報（必要な場合）\nif (processedData.isUrgent && !finalResponse.includes('24時間')) {\n  finalResponse += '\\n\\n⚡ 緊急の場合は、24時間営業の薬局をご利用ください。';\n}\n\n// 医師の予約リンク（症状が深刻な場合）\nconst needsDoctor = (processedData.symptoms && \n                    (processedData.symptoms.fever || processedData.symptoms.headache)) &&\n                    chatInput.includes('処方') || chatInput.includes('医師');\n\nif (needsDoctor && !finalResponse.includes('calendly')) {\n  finalResponse += '\\n\\n👨‍⚕️ 医師の診察が必要な場合は、オンラインで予約できます：\\n';\n  finalResponse += 'https://calendly.com/your-account/medical-consultation';\n}\n\n// 締めの言葉（重複を避ける）\nif (!finalResponse.includes('他にご質問') && !finalResponse.includes('お気軽に')) {\n  finalResponse += '\\n\\n他にご質問はありますか？お気軽にお尋ねください！ 😊';\n}\n\nreturn {\n  json: {\n    output: finalResponse,\n    sessionId: sessionId,\n    metadata: {\n      originalQuery: chatInput,\n      hasPharmacyData: processedData.recommendedPharmacies?.length > 0,\n      hasMedicineData: processedData.recommendedMedicine?.length > 0,\n      aiResponseReceived: !!aiResponse,\n      timestamp: new Date().toISOString()\n    }\n  }\n};"
+      },
+      "id": "024d3aea-4ced-4000-baf9-f0120b3f03ee",
+      "name": "Generate Response",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        1408,
+        448
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "numberInputs": 4
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        608,
+        416
+      ],
+      "id": "f6e9d3cf-a743-4296-8875-a9cf6beb9649",
+      "name": "Merge",
+      "alwaysOutputData": true,
+      "onError": "continueErrorOutput"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Load Pharmacy Data",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Load Parking Data",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Bright Data Verified",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Pharmacy Data": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Load Parking Data": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Bright Data Verified": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 3
+          }
+        ]
+      ]
+    },
+    "Process Data": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Generate Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Window Buffer Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Process Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "3a7b11f9-0340-43bb-9d1d-96612356aa7c",
+  "meta": {
+    "instanceId": "1e15f7df48692805ff4081f623f2a29b139eeb214d0b70a6f51b4fd60dc97fc1"
+  },
+  "id": "ooEFSOZU9Ons3eP9",
+  "tags": []
+}

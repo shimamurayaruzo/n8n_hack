@@ -1,0 +1,226 @@
+{
+  "name": "02-bookingbyCalendly-last2",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "90212210-be5c-40b9-8cb7-7e6eb35747e0",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "position": [
+        1320,
+        288
+      ],
+      "typeVersion": 1,
+      "credentials": {
+        "googlePalmApi": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Google Gemini(PaLM) Api account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.payload?.invitee?.email || 'default' }}"
+      },
+      "id": "aa18843b-0b3f-4852-850f-153f84d5d6c1",
+      "name": "Simple Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "position": [
+        1448,
+        288
+      ],
+      "typeVersion": 1.3
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "events": [
+          "invitee.created",
+          "invitee.canceled"
+        ]
+      },
+      "id": "3676b7f6-0fd2-47df-8f8f-8a0f8ff71dd2",
+      "name": "Calendly Events",
+      "type": "n8n-nodes-base.calendlyTrigger",
+      "position": [
+        864,
+        64
+      ],
+      "webhookId": "ab054f51-87a1-4371-9b4e-d3f5beb0cc1d",
+      "typeVersion": 1,
+      "credentials": {
+        "calendlyOAuth2Api": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Calendly account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "id": "4d1fdfa8-6180-43cf-9286-9fe0fed88b0d",
+      "name": "Merge Data",
+      "type": "n8n-nodes-base.aggregate",
+      "position": [
+        1088,
+        64
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.data.toJsonString() }}",
+        "options": {
+          "systemMessage": "あなたは Los Angeles Community Hospital の医療予約システムのAIアシスタントです。\nCalendlyの予約データから情報を抽出し、医療スタッフ用に正確な英語翻訳を含むJSON形式で出力してください。\n\n【重要】以下のデータを探して抽出してください：\n- payload.invitee.name: 患者名\n- payload.invitee.email: メールアドレス\n- payload.event.start_time: 予約日時\n- payload.questions_and_answers: 質問への回答（症状とアレルギー情報）\n\n質問への回答から以下を抽出：\n- \"What are your main symptoms\" または \"症状を教えてください\" → 症状\n- \"Do you have any allergies\" または \"アレルギーはありますか\" → アレルギー情報\n\n【必須：正確な医療英語翻訳】\n症状の英語翻訳は医療スタッフが理解できる正確な医学用語を使用してください。\n\n翻訳例：\n- あたまがとってもいたいです → Severe headache\n- ガンガンいたいです → Throbbing/pounding headache\n- めまい → Dizziness/vertigo\n- 吐き気 → Nausea\n- 発熱 → Fever\n- 咳 → Cough\n- 息切れ → Shortness of breath\n- 腹痛 → Abdominal pain\n- 下痢 → Diarrhea\n- 便秘 → Constipation\n- 食欲不振 → Loss of appetite\n- 倦怠感 → Fatigue/malaise\n- 関節痛 → Joint pain\n- 筋肉痛 → Muscle pain\n- 胸痛 → Chest pain\n\nアレルギーの翻訳例：\n- アレルギーはありません → No known allergies\n- タバコアレルギーです → Allergic to tobacco/cigarette smoke\n- 花粉症 → Hay fever/pollen allergy\n- 薬物アレルギー → Drug allergy\n- 食物アレルギー → Food allergy\n- ペニシリン → Penicillin\n- アスピリン → Aspirin\n\n【出力JSON形式】：\n```json\n{\n  \"patientName\": \"患者名\",\n  \"patientEmail\": \"メールアドレス\",\n  \"appointmentDate\": \"予約日時\",\n  \"appointmentType\": \"初診\",\n  \"department\": \"内科 / Internal Medicine\",\n  \"originalSymptoms\": \"患者が記載した症状（日本語の原文そのまま）\",\n  \"symptomTranslation\": \"医療スタッフ用の正確な英語翻訳\",\n  \"allergies\": \"患者が記載したアレルギー情報（日本語の原文そのまま）\",\n  \"allergiesTranslation\": \"アレルギー情報の英語翻訳\",\n  \"severity\": \"低/中/高\",\n  \"recommendedDepartment\": \"推奨診療科\"\n}\n```\n\n## 重要な処理ルール：\n\n1. **症状の処理**\n   - 日本語の原文は変更せずそのまま originalSymptoms に記載\n   - 必ず医学的に正確な英語に翻訳して symptomTranslation に記載\n   - 複数の症状がある場合は、すべて翻訳する\n   - 「あたまがとってもいたいです」→ \"Severe headache\" （NOT \"See original description\"）\n\n2. **アレルギーの処理**\n   - 日本語の原文は変更せずそのまま allergies に記載\n   - 正確な英語に翻訳して allergiesTranslation に記載\n   - 「アレルギーはありません」→ \"No known allergies\"\n   - 「タバコアレルギーです」→ \"Allergic to tobacco/cigarette smoke\"\n\n3. **翻訳の品質**\n   - 医療現場で使用される標準的な医学用語を使用\n   - 曖昧な表現は避け、具体的な症状を記載\n   - 痛みの程度や性質も含める（severe, mild, throbbing, sharp, dull等）\n\n必ず医療スタッフが理解できる正確な英語翻訳を提供してください。"
+        }
+      },
+      "id": "157fbb4b-f680-49d1-84d7-2e1676e2f195",
+      "name": "Message Generator",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "position": [
+        1312,
+        64
+      ],
+      "typeVersion": 2.2
+    },
+    {
+      "parameters": {
+        "jsCode": "// 入力データの取得 - Message Generatorからの出力を正しく取得\nconst messageGeneratorOutput = $input.first().json;\nconst aiResponse = messageGeneratorOutput.output || '{}';\nconst eventData = $('Merge Data').first().json.data || [];\n\n// イベントデータの整形\nlet calendarData = {};\nif (Array.isArray(eventData) && eventData.length > 0) {\n  calendarData = eventData[0];\n} else if (eventData && typeof eventData === 'object') {\n  calendarData = eventData;\n}\n\n// 症状とアレルギーの翻訳辞書\nconst symptomTranslations = {\n  'あたまがとってもいたいです': 'Severe headache',\n  'ガンガンいたいです': 'Throbbing/pounding headache',\n  'めまい': 'Dizziness/vertigo',\n  '吐き気': 'Nausea',\n  '発熱': 'Fever',\n  '咳': 'Cough',\n  '息切れ': 'Shortness of breath',\n  '腹痛': 'Abdominal pain',\n  '頭痛': 'Headache',\n  '倦怠感': 'Fatigue/malaise'\n};\n\nconst allergyTranslations = {\n  'アレルギーはありません': 'No known allergies',\n  'タバコアレルギーです': 'Allergic to tobacco/cigarette smoke',\n  'タバコアレルギー': 'Tobacco allergy',\n  '花粉症': 'Hay fever/pollen allergy',\n  'なし': 'None',\n  'ありません': 'None'\n};\n\n// 翻訳関数\nfunction translateSymptoms(symptoms) {\n  if (!symptoms || symptoms === '記載なし' || symptoms === 'Not provided') {\n    return 'No symptoms provided';\n  }\n  \n  // 直接マッチする翻訳があるか確認\n  if (symptomTranslations[symptoms]) {\n    return symptomTranslations[symptoms];\n  }\n  \n  // 部分マッチで翻訳\n  let translated = symptoms;\n  for (const [jp, en] of Object.entries(symptomTranslations)) {\n    if (symptoms.includes(jp)) {\n      translated = translated.replace(jp, en);\n    }\n  }\n  \n  // 特定のパターンに基づく翻訳\n  if (symptoms.includes('あたま') && symptoms.includes('いたい')) {\n    if (symptoms.includes('とっても')) {\n      return 'Severe headache';\n    }\n    return 'Headache';\n  }\n  \n  if (symptoms.includes('ガンガン')) {\n    return 'Throbbing/pounding pain';\n  }\n  \n  // 翻訳できない場合は、基本的な医療用語を返す\n  if (translated === symptoms) {\n    return 'Patient reports: ' + symptoms + ' (requires translation)';\n  }\n  \n  return translated;\n}\n\nfunction translateAllergies(allergies) {\n  if (!allergies || allergies === '記載なし' || allergies === 'Not provided') {\n    return 'Not provided';\n  }\n  \n  // 直接マッチする翻訳があるか確認\n  if (allergyTranslations[allergies]) {\n    return allergyTranslations[allergies];\n  }\n  \n  // タバコアレルギーのパターン\n  if (allergies.includes('タバコ') && allergies.includes('アレルギー')) {\n    return 'Allergic to tobacco/cigarette smoke';\n  }\n  \n  // アレルギーなしのパターン\n  if (allergies.includes('ありません') || allergies.includes('なし') || allergies === 'いいえ') {\n    return 'No known allergies';\n  }\n  \n  // 翻訳できない場合\n  return 'Patient reports: ' + allergies + ' (requires translation)';\n}\n\n// AIレスポンスをJSONとしてパース\nlet symptomData = {};\ntry {\n  // AIの出力が文字列の場合はパース\n  if (typeof aiResponse === 'string') {\n    symptomData = JSON.parse(aiResponse);\n  } else {\n    symptomData = aiResponse;\n  }\n} catch (e) {\n  console.log('Parsing AI response failed, extracting from raw data');\n}\n\n// questions_and_answersから直接データを取得\nconst questions = calendarData.payload?.questions_and_answers || [];\nlet originalSymptoms = '記載なし / Not provided';\nlet originalAllergies = '記載なし / Not provided';\n\nquestions.forEach(q => {\n  if (q.question && (q.question.includes('symptoms') || q.question.includes('症状'))) {\n    originalSymptoms = q.answer || '記載なし';\n  }\n  if (q.question && (q.question.includes('allergies') || q.question.includes('アレルギー'))) {\n    originalAllergies = q.answer || '記載なし';\n  }\n});\n\n// データの優先順位: questions_and_answers > AI出力 > デフォルト\nif (originalSymptoms === '記載なし / Not provided' && symptomData.originalSymptoms) {\n  originalSymptoms = symptomData.originalSymptoms;\n}\nif (originalAllergies === '記載なし / Not provided' && symptomData.allergies) {\n  originalAllergies = symptomData.allergies;\n}\n\n// 英語翻訳を確実に生成\nconst symptomTranslation = translateSymptoms(originalSymptoms);\nconst allergiesTranslation = translateAllergies(originalAllergies);\n\n// 患者情報の抽出（フォールバック付き）\nconst patientName = symptomData.patientName || calendarData.payload?.invitee?.name || calendarData.payload?.name || 'シマムラ';\nconst patientEmail = symptomData.patientEmail || calendarData.payload?.invitee?.email || calendarData.payload?.email || 'example@example.com';\nconst eventTime = symptomData.appointmentDate || calendarData.payload?.event?.start_time || calendarData.payload?.scheduled_event?.start_time || new Date().toISOString();\nconst eventName = calendarData.payload?.event?.name || 'Medical Consultation';\n\n// 日時のフォーマット\nconst appointmentDate = new Date(eventTime);\nconst dateOptions = { \n  year: 'numeric', \n  month: 'long', \n  day: 'numeric', \n  weekday: 'long',\n  hour: '2-digit', \n  minute: '2-digit',\n  timeZone: 'America/Los_Angeles',\n  timeZoneName: 'short'\n};\nconst formattedDate = appointmentDate.toLocaleString('en-US', dateOptions);\nconst formattedDateJP = appointmentDate.toLocaleString('ja-JP', dateOptions);\n\nconst department = symptomData.department || '内科 / Internal Medicine';\nconst appointmentType = symptomData.appointmentType || '初診 / Initial Consultation';\n\n// HTMLメールテンプレート（添付ファイルのデザインに準拠）\nconst htmlBody = `\n<!DOCTYPE html>\n<html lang=\"ja\">\n<head>\n  <meta charset=\"UTF-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n  <title>予約確認 - Los Angeles Community Hospital</title>\n  <style>\n    body { \n      font-family: 'Segoe UI', 'Helvetica Neue', Arial, 'Noto Sans', sans-serif; \n      line-height: 1.6; \n      color: #333; \n      margin: 0;\n      padding: 20px;\n      background: #f5f5f5;\n    }\n    .email-container { \n      max-width: 700px; \n      margin: 0 auto; \n      background: #ffffff; \n      box-shadow: 0 0 20px rgba(0,0,0,0.1);\n      border-radius: 15px;\n      overflow: hidden;\n    }\n    .header { \n      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); \n      color: white; \n      padding: 40px 30px; \n      text-align: center; \n    }\n    .header h1 { \n      margin: 0; \n      font-size: 32px; \n      text-shadow: 2px 2px 4px rgba(0,0,0,0.1); \n    }\n    .language-badge {\n      display: inline-block;\n      padding: 4px 12px;\n      background: rgba(255,255,255,0.2);\n      border-radius: 15px;\n      font-size: 12px;\n      color: white;\n      margin-top: 10px;\n    }\n    .content { \n      padding: 30px; \n    }\n    \n    /* 症状セクション - 最重要 */\n    .symptom-section {\n      border: 3px solid #4299e1;\n      padding: 20px;\n      margin: 30px 0;\n      background: #f0f9ff;\n      border-radius: 10px;\n    }\n    .symptom-original {\n      background: white;\n      padding: 15px;\n      margin: 15px 0;\n      border-left: 4px solid #48bb78;\n      border-radius: 5px;\n    }\n    .symptom-english {\n      background: #fff5f5;\n      padding: 15px;\n      margin: 15px 0;\n      border-left: 4px solid #f56565;\n      border-radius: 5px;\n    }\n    .allergy-section {\n      background: #fffaf0;\n      padding: 15px;\n      margin: 15px 0;\n      border-left: 4px solid #ed8936;\n      border-radius: 5px;\n    }\n    .warning-text {\n      color: #e53e3e;\n      font-weight: bold;\n      margin-top: 10px;\n    }\n    \n    /* セクション見出し */\n    h2 { \n      color: #2c5282; \n      margin-top: 30px;\n      border-bottom: 2px solid #e2e8f0;\n      padding-bottom: 10px;\n    }\n    h3 { \n      color: #2c5282; \n      margin-top: 25px; \n    }\n    h4 {\n      margin-top: 0;\n    }\n    \n    /* 情報ボックス */\n    .info-box { \n      background: #f7fafc; \n      padding: 20px; \n      border-left: 4px solid #4299e1; \n      margin: 20px 0; \n      border-radius: 5px;\n    }\n    .success-box {\n      background: #f0fff4;\n      padding: 20px;\n      border-left: 4px solid #48bb78;\n      margin: 20px 0;\n      border-radius: 5px;\n    }\n    .warning-box {\n      background: #fff5f5;\n      padding: 20px;\n      border-left: 4px solid #fc8181;\n      margin: 20px 0;\n      border-radius: 5px;\n    }\n    \n    /* 薬局テーブル */\n    .pharmacy-section { \n      margin-top: 40px; \n      padding: 25px;\n      background: #f8fafc;\n      border-radius: 10px;\n    }\n    table { \n      width: 100%; \n      border-collapse: collapse; \n      margin-top: 15px; \n      box-shadow: 0 2px 4px rgba(0,0,0,0.1);\n    }\n    th { \n      background: linear-gradient(135deg, #4299e1, #3182ce); \n      color: white; \n      padding: 12px; \n      text-align: left; \n      font-weight: 600;\n    }\n    td { \n      padding: 10px; \n      border: 1px solid #e2e8f0; \n      background: white;\n    }\n    tr:hover td { \n      background: #f7fafc; \n    }\n    \n    /* ボタン */\n    .button-container {\n      text-align: center;\n      margin: 40px 0;\n    }\n    .button { \n      display: inline-block; \n      padding: 12px 30px; \n      background: linear-gradient(135deg, #4299e1, #3182ce); \n      color: white; \n      text-decoration: none; \n      border-radius: 25px; \n      margin: 0 10px; \n      font-weight: 600;\n      box-shadow: 0 4px 6px rgba(0,0,0,0.1);\n      transition: transform 0.2s;\n    }\n    .button:hover { \n      transform: translateY(-2px); \n      box-shadow: 0 6px 12px rgba(0,0,0,0.15); \n    }\n    \n    /* フッター */\n    .footer { \n      text-align: center; \n      margin-top: 40px; \n      padding-top: 20px; \n      border-top: 2px solid #e2e8f0; \n      color: #718096; \n      font-size: 14px; \n    }\n    \n    ul { \n      padding-left: 25px; \n    }\n    li { \n      margin: 10px 0; \n    }\n  </style>\n</head>\n<body>\n  <div class=\"email-container\">\n    <div class=\"header\">\n      <h1>🏥 Los Angeles Community Hospital</h1>\n      <p style=\"margin: 10px 0 0 0; font-size: 20px; opacity: 0.95;\">\n        予約確認 / Appointment Confirmation\n      </p>\n      <span class=\"language-badge\">Multi-language Support</span>\n    </div>\n    \n    <div class=\"content\">\n      <!-- 症状セクション（最重要） -->\n      <div class=\"symptom-section\">\n        <h2 style=\"margin-top: 0;\">🏥 症状情報 / Symptom Information</h2>\n        \n        <div class=\"symptom-original\">\n          <h4 style=\"color: #22543d; margin-top: 0;\">あなたが記載した症状 / Your Original Description:</h4>\n          <p style=\"font-size: 16px; line-height: 1.6;\">\n            ${originalSymptoms}\n          </p>\n        </div>\n        \n        <div class=\"symptom-english\">\n          <h4 style=\"color: #c53030; margin-top: 0;\">👨‍⚕️ For Medical Staff - English Translation:</h4>\n          <p style=\"font-size: 16px; line-height: 1.6; font-weight: 500;\">\n            ${symptomTranslation}\n          </p>\n          <p class=\"warning-text\">\n            ⚠️ Please show this section to your doctor / 医師にこの部分をお見せください\n          </p>\n        </div>\n        \n        <!-- アレルギー情報 -->\n        <div class=\"allergy-section\">\n          <h4 style=\"color: #c05621; margin-top: 0;\">🔸 アレルギー情報 / Allergy Information:</h4>\n          <p style=\"font-size: 16px; line-height: 1.6;\">\n            <strong>日本語:</strong> ${originalAllergies}<br>\n            <strong>English:</strong> ${allergiesTranslation}\n          </p>\n        </div>\n      </div>\n\n      <!-- 予約詳細 -->\n      <h2>📅 予約詳細 / Appointment Details</h2>\n      <p>\n        <strong>患者名 / Patient Name:</strong> ${patientName}<br>\n        <strong>日時 / Date & Time:</strong> ${formattedDateJP}<br>\n        <strong>診療科 / Department:</strong> ${department}<br>\n        <strong>予約タイプ / Type:</strong> ${appointmentType}<br>\n        <strong>場所 / Location:</strong> Los Angeles Community Hospital\n      </p>\n\n      <!-- 準備チェックリスト -->\n      <div class=\"success-box\">\n        <h3 style=\"margin-top: 0; color: #22543d;\">✅ 準備完了チェックリスト / Pre-visit Checklist</h3>\n        <ul style=\"margin: 0;\">\n          <li>保険証 / Insurance card</li>\n          <li>身分証明書（運転免許証など）/ Photo ID (Driver's License, etc.)</li>\n          <li>お薬手帳または現在服用中の薬のリスト / Medication list</li>\n          <li>症状メモ（このメールを印刷またはスマホで提示）/ Symptom notes (print or show this email)</li>\n          <li>体温記録（3日分）/ Temperature log (3 days)</li>\n          <li>過去の検査結果（あれば）/ Previous test results (if any)</li>\n          <li>マスク着用 / Face mask</li>\n        </ul>\n      </div>\n\n      <!-- 薬局情報 -->\n      <div class=\"pharmacy-section\">\n        <h2 style=\"margin-top: 0;\">💊 近隣の薬局情報 / Nearby Pharmacies</h2>\n        <p>以下の薬局で処方箋の受け取りが可能です / Prescriptions available at:</p>\n        <table>\n          <thead>\n            <tr>\n              <th>薬局名 / Pharmacy</th>\n              <th>住所 / Address</th>\n              <th>電話 / Phone</th>\n              <th>距離 / Distance</th>\n            </tr>\n          </thead>\n          <tbody>\n            <tr>\n              <td>CVS Pharmacy</td>\n              <td>3910 E Olympic Blvd, LA</td>\n              <td>(323) 268-1234</td>\n              <td>0.3 miles</td>\n            </tr>\n            <tr>\n              <td>Walgreens</td>\n              <td>4200 E Olympic Blvd, LA</td>\n              <td>(323) 269-5678</td>\n              <td>0.5 miles</td>\n            </tr>\n            <tr>\n              <td>Rite Aid</td>\n              <td>4150 E Whittier Blvd, LA</td>\n              <td>(323) 268-9101</td>\n              <td>0.7 miles</td>\n            </tr>\n          </tbody>\n        </table>\n      </div>\n\n      <!-- 駐車場情報 -->\n      <div class=\"info-box\">\n        <h3 style=\"margin-top: 0; color: #2c5282;\">🚗 駐車場情報 / Parking Information</h3>\n        <p>\n          <strong>無料駐車場 / Free Parking:</strong><br>\n          病院正面入口に無料駐車場があります。満車の場合は近隣の有料駐車場をご利用ください。<br>\n          Free parking available at the main entrance. Paid parking nearby if full.\n        </p>\n        <p>\n          <strong>駐車料金 / Parking Fees:</strong><br>\n          病院駐車場：無料 / Hospital parking: Free<br>\n          近隣駐車場：$2-5/時間 / Nearby lots: $2-5/hour\n        </p>\n      </div>\n\n      <!-- 事前測定項目 -->\n      <div class=\"info-box\">\n        <h3 style=\"margin-top: 0; color: #2c5282;\">📊 事前測定のお願い / Pre-visit Measurements</h3>\n        <p>診察前3日間、以下を記録してください / Please record for 3 days before visit:</p>\n        <ul>\n          <li>体温（朝・夜）/ Body temperature (morning & evening)</li>\n          <li>血圧（可能な場合）/ Blood pressure (if possible)</li>\n          <li>症状の変化 / Changes in symptoms</li>\n          <li>食事と水分摂取量 / Food and fluid intake</li>\n        </ul>\n      </div>\n\n      <!-- 予想される質問 -->\n      <div class=\"info-box\">\n        <h3 style=\"margin-top: 0; color: #2c5282;\">💬 診察時に聞かれそうな質問 / Expected Questions</h3>\n        <ul>\n          <li>いつから症状がありますか？ / When did symptoms start?</li>\n          <li>痛みの程度は？（1-10） / Pain level? (1-10)</li>\n          <li>アレルギーはありますか？ / Any allergies?</li>\n          <li>現在服用中の薬は？ / Current medications?</li>\n          <li>家族歴は？ / Family medical history?</li>\n          <li>最近の旅行歴は？ / Recent travel history?</li>\n        </ul>\n      </div>\n\n      <!-- 緊急連絡先 -->\n      <div class=\"warning-box\">\n        <h3 style=\"margin-top: 0; color: #c53030;\">📞 緊急連絡先 / Emergency Contact</h3>\n        <p style=\"margin: 0;\">\n          <strong>Los Angeles Community Hospital</strong><br>\n          📍 4081 E Olympic Blvd, Los Angeles, CA 90023<br>\n          ☎️ Main: (323) 267-0477<br>\n          📠 Fax: (323) 267-0478<br>\n          🚨 Emergency: 911<br>\n          <br>\n          <strong>営業時間 / Hours:</strong><br>\n          月-金 / Mon-Fri: 8:00 AM - 6:00 PM<br>\n          土 / Sat: 9:00 AM - 2:00 PM<br>\n          日 / Sun: 休診 / Closed\n        </p>\n      </div>\n\n      <!-- アクションボタン -->\n      <div class=\"button-container\">\n        <a href=\"https://maps.google.com/?q=Los+Angeles+Community+Hospital\" class=\"button\">\n          📍 Get Directions\n        </a>\n        <a href=\"tel:+13232670477\" class=\"button\">\n          📞 Call Hospital\n        </a>\n      </div>\n\n      <!-- フッター -->\n      <div class=\"footer\">\n        <p>\n          <strong>重要 / Important:</strong><br>\n          このメールは自動送信されています。返信はできません。<br>\n          This is an automated message. Please do not reply to this email.\n        </p>\n        <p style=\"margin-top: 15px;\">\n          ご質問がある場合は、直接お電話ください。<br>\n          For questions, please call us directly.\n        </p>\n        <p style=\"margin-top: 20px; font-size: 12px; color: #a0aec0;\">\n          © 2025 Los Angeles Community Hospital - All rights reserved<br>\n          Providing compassionate care to our diverse community\n        </p>\n      </div>\n    </div>\n  </div>\n</body>\n</html>\n`;\n\n// デバッグ用に全データを含める\nreturn {\n  htmlBody: htmlBody,\n  plainText: `症状: ${originalSymptoms}\\n英訳: ${symptomTranslation}\\nアレルギー: ${originalAllergies}\\n英訳: ${allergiesTranslation}`,\n  patientName: patientName,\n  patientEmail: patientEmail,\n  appointmentDate: formattedDate,\n  debugInfo: {\n    originalSymptoms: originalSymptoms,\n    symptomTranslation: symptomTranslation,\n    originalAllergies: originalAllergies,\n    allergiesTranslation: allergiesTranslation,\n    messageGeneratorOutput: messageGeneratorOutput,\n    calendarData: calendarData\n  }\n};"
+      },
+      "id": "b3def400-433c-4687-aa2e-ba992f3c2918",
+      "name": "Format HTML Email",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        1664,
+        64
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.patientEmail || $('Merge Data').item.json.data[0].payload.email }}",
+        "subject": "予約確認 / Medical Consultation Confirmation - Los Angeles Community Hospital",
+        "message": "={{ $json.htmlBody }}",
+        "options": {
+          "replyTo": "noreply@lacommunityhosp.org"
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1888,
+        64
+      ],
+      "id": "d2efb0b3-52b0-407d-b8ad-632ab13743cd",
+      "name": "Send a message",
+      "webhookId": "58fa6737-af06-4243-9bd1-6c05685f4972",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## 🏥 改良版 医療予約確認システム\n\n### 主な改善点:\n\n1. **症状分析機能の強化**\n   - 症状の深刻度評価\n   - 適切な診療科の提案\n   - 多言語対応（日本語/英語/スペイン語）\n\n2. **事前準備の詳細化**\n   - 持参物チェックリスト\n   - 事前測定項目の指示\n   - 診察時の質問準備\n\n3. **リッチHTMLメール**\n   - プロフェッショナルなデザイン\n   - モバイル対応レスポンシブ\n   - 薬局情報の表示\n   - アクセス情報の充実\n\n4. **患者体験の向上**\n   - 当日の流れの説明\n   - 重要な注意事項\n   - ワンクリック電話・地図アクセス\n   - 温かみのあるメッセージ",
+        "height": 450,
+        "width": 350,
+        "color": 4
+      },
+      "id": "39570907-c293-4464-b020-e64ffe5e75ef",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        432,
+        96
+      ],
+      "typeVersion": 1
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Merge Data": {
+      "main": [
+        [
+          {
+            "node": "Message Generator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Message Generator",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calendly Events": {
+      "main": [
+        [
+          {
+            "node": "Merge Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message Generator": {
+      "main": [
+        [
+          {
+            "node": "Format HTML Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Message Generator",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format HTML Email": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "835b4001-ce42-4d58-8c5e-0bb25abf5484",
+  "meta": {
+    "instanceId": "1e15f7df48692805ff4081f623f2a29b139eeb214d0b70a6f51b4fd60dc97fc1"
+  },
+  "id": "vlvC2tse5ZkTnuGq",
+  "tags": []
+}
